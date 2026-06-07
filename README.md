@@ -1,129 +1,128 @@
-#  Jetpack Starship Config
+# `jetpack-starship-config`
 
-> Cross-shell prompt powered by the [Jetpack preset](https://starship.rs/presets/jetpack) — minimalist, geometry/spaceship-inspired.
+Starship prompt configuration — works in fish, bash, zsh, and nushell out of the box.
 
 [![Starship](https://img.shields.io/badge/starship-1.25.1-blue)](https://starship.rs)
 [![Shells](https://img.shields.io/badge/shells-fish%20%7C%20bash%20%7C%20zsh%20%7C%20nu-brightgreen)](#shells)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
----
+> [!NOTE]
+> Bash right-prompt requires [ble.sh](https://github.com/akinomyoga/ble.sh). Everything else works with just Starship.
 
-##  Preview
+## Quickstart
+
+```sh
+$ brew install starship
+$ git clone https://github.com/bendzgerona/jetpack-starship-config.git
+$ cd jetpack-starship-config
+$ cp .config/starship.toml ~/.config/starship.toml
+$ cp .bashrc ~/.bashrc && cp .zshrc ~/.zshrc
+$ cp -r .config/fish ~/.config/fish
+$ cp .config/nushell/* ~/.config/nushell/
+
+# bash right-prompt (optional)
+$ git clone --depth 1 https://github.com/akinomyoga/ble.sh.git ~/.local/share/blesh
+$ make -C ~/.local/share/blesh
+
+$ exec fish
+```
+
+That's it. Your prompt becomes:
 
 ```
  🐠 ◎                         ⌂ ~/projects/app  10:30
 ```
-```
- ✘ 1  🖥️  ○                    ⌂ /tmp             10:30
-```
 
-Line 1: shell emoji + character (left) · directory + time (right)
-Line 2: (input area, no extra blank line)
+Line 1 has your shell and working context. Line 2 is where you type.
 
-##  Features
+## What You Get
 
-- **Two-line layout** — info and input separated, no wasted space
-- **Right-aligned context** — directory, git branch, python venv, time, battery
-- **Shell-aware icons** — 🐠 fish · 🖥️ bash · ⚡ zsh
-- **Transient collapse** — past prompts collapse to `◎` after each command
-- **Error indication** — `○` purple on failure, `◎` yellow on success
-- **Zero bloat** — `add_newline = false`, trimmed right_format
+Shell-aware icons. Fish gets 🐠, bash gets 🖥️, zsh gets ⚡.
 
-##  Quick Start
+Right-aligned context. Directory, git branch, python venv, and the time live on the right edge of line 1.
 
-```bash
-# 1. Install Starship
-brew install starship
+Transient collapse. Past prompts shrink to just `◎` after each command. Fish and bash. Zsh's handled by Starship's init. Nushell doesn't support it.
 
-# 2. Clone this repo
-git clone https://github.com/bendzgerona/jetpack-starship-config.git
-cd jetpack-starship-config
+Error awareness. Commands that fail turn the character `◎` → `○` and show the exit code.
 
-# 3. Apply configs
-cp starship.toml ~/.config/starship.toml
-cp .bashrc ~/.bashrc && cp .zshrc ~/.zshrc
-cp -r .config/fish ~/.config/fish
-cp -r .config/nushell ~/.config/nushell
+No blank lines between prompts. `add_newline = false`. Dense, not cramped.
 
-# 4. For bash right-prompt (optional)
-git clone --depth 1 https://github.com/akinomyoga/ble.sh.git ~/.local/share/blesh
-make -C ~/.local/share/blesh
-
-# 5. Reload your shell
-exec fish    # or exec zsh / exec bash / exec nu
-```
-
-##  Shells
+## Shells
 
 ### fish
 
-| Feature         | Implementation                              |
-|----------------|---------------------------------------------|
-| Right prompt    | native `fish_right_prompt`                    |
-| Transient       | `enable_transience` + custom functions        |
-| Init            | `starship init fish \| source` in `config.fish` |
+Everything works. Right prompt via native `fish_right_prompt`. Transient via `enable_transience`.
+
+```fish
+# ~/.config/fish/config.fish
+starship init fish | source
+enable_transience
+```
 
 ### bash
 
-| Feature         | Implementation                              |
-|----------------|---------------------------------------------|
-| Right prompt    | [ble.sh](https://github.com/akinomyoga/ble.sh) RPS1 |
-| Transient       | `bleopt prompt_ps1_transient='always'`        |
-| Init            | `eval "$(starship init bash)"` in `.bashrc`     |
+Right prompt and transient need [ble.sh](https://github.com/akinomyoga/ble.sh). Without it you still get the left prompt with shell icon and error handling.
+
+```bash
+# ~/.bashrc
+[ -f ~/.local/share/blesh/out/ble.sh ] && source ~/.local/share/blesh/out/ble.sh
+eval "$(starship init bash)"
+```
 
 ### zsh
 
-| Feature         | Implementation                              |
-|----------------|---------------------------------------------|
-| Right prompt    | native `RPROMPT`                              |
-| Transient       | Starship init script handles automatically  |
-| Init            | `eval "$(starship init zsh)"` in `.zshrc`      |
+Right prompt via native `RPROMPT`. Transient handled by Starship's init. No extra config.
+
+```zsh
+# ~/.zshrc
+eval "$(starship init zsh)"
+```
 
 ### nushell
 
-| Feature         | Implementation                              |
-|----------------|---------------------------------------------|
-| Right prompt    | `starship prompt --right` CLI flag            |
-| Transient       | not supported                               |
-| Init            | `use ~/.cache/starship/init.nu` in `env.nu`   |
+Right prompt via `starship prompt --right`. No transient prompt support.
 
-##  Configuration
+```nu
+# config.nu
+$env.PROMPT_COMMAND = {|| starship prompt --status=$env.LAST_EXIT_CODE }
+$env.PROMPT_COMMAND_RIGHT = {|| starship prompt --right --status=$env.LAST_EXIT_CODE }
+```
 
-All customization lives in `starship.toml` (274 lines). Key overrides from the stock Jetpack preset:
+## Customizing
 
-| Setting          | Stock Jetpack           | This config                     |
-|-----------------|-------------------------|---------------------------------|
-| Shell indicators | `bsh` / `fsh` / `zsh`    | 🖥️ / 🐠 / ⚡ (emoji)            |
-| `add_newline`     | `true`                    | `false`                           |
-| `right_format`    | 78 modules               | 8 modules (directory, git, python, time, status, battery, os) |
-| Transient         | disabled                 | enabled (fish + bash)           |
-
-### Adjusting modules
+Edit `~/.config/starship.toml`. It's 274 lines, most of which are Jetpack's language-icon symbols. The parts you'll want to touch:
 
 ```toml
-# starship.toml
-
-# Change the character symbol
+# Change the character
 [character]
 success_symbol = "[❯](bold green)"
 
-# Show full path
+# Show full paths
 [directory]
 truncation_length = 0
 
-# Always show username
-[username]
-show_always = true
+# Swap shell indicators
+[shell]
+fish_indicator = '  '
+bash_indicator = '  '
 ```
 
-##  Dependencies
+For everything else: `starship explain` breaks down what each module does, or see [starship.rs/config](https://starship.rs/config/).
 
-| Tool    | Version | Purpose                      |
-|---------|---------|------------------------------|
-| Starship| ≥ 1.20  | Prompt engine                |
-| ble.sh  | ≥ 0.4   | Bash right-prompt + transient|
-| Nerd Font | any   | Icon rendering               |
+## What's Different from Stock Jetpack
 
-##  License
+- Shell indicators use emoji instead of `bsh`/`fsh`/`zsh`
+- `right_format` trimmed from 78 modules down to 8 (directory, git, python, time, status, battery, os)
+- `add_newline = false` — no blank line between consecutive prompts
+- Transient collapse enabled in fish and bash
+
+## Caveats
+
+Bash right-prompt requires ble.sh. Not optional.
+
+Nushell's `continuation_prompt` isn't supported by Starship. Lines that wrap won't get the `▸▹` prefix. Minor visual issue on very long prompts.
+
+You'll need a [Nerd Font](https://www.nerdfonts.com) for the powerline separators and shell emoji to render correctly.
+
+## License
 
 MIT
